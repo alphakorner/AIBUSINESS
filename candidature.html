@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Candidature — LEVIER</title>
+<meta name="description" content="Dépose ton dossier pour l'accompagnement. Trois minutes, trois étapes.">
+<meta name="theme-color" content="#0A0A0B">
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     LEVIER — dossier d'accompagnement
+     Single-file HTML · vanilla JS · zéro dépendance hors polices
+     @ By Brice Jct · Alpha OS · Groupe Alpha Nex Strasbourg
+     ───────────────────────────────────────────────────────────────────
+     ⚠ TROIS RÈGLES AVANT MISE EN LIGNE
+
+     1. TÉMOIGNAGES — CONFIG.temoignages est vide. Ne le remplis qu'avec
+        de vrais clients, propos réels, accord écrit pour nom et photo.
+        Un faux avis = pratique commerciale trompeuse : art. L121-2 et
+        L132-2 code de la consommation, jusqu'à 300 000 € et 2 ans.
+
+     2. ÉCHÉANCE — CONFIG.cloture est une date fixe, volontairement. Un
+        compte à rebours qui se réinitialise à chaque visiteur relève de
+        la même qualification. Si tu annonces une clôture, elle tombe.
+
+     3. PLACES — CONFIG.places n'est affiché que si tu le remplis. Même
+        règle : un nombre affiché est un engagement.
+
+     RGPD — consentement explicite, non pré-coché. Branche tes pages
+     mentions légales / confidentialité / CGV dans le pied.
+     ═══════════════════════════════════════════════════════════════════ -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --noir:#0A0A0B;--nuit:#161617;--nuit-2:#1F1F21;--nuit-3:#292A2C;
+  --blanc:#FFFFFF;--gris:#9A9AA0;--gris-fonce:#5E5E66;
+  --orange:#FF5A1F;--orange-clair:#FF7A47;--orange-sourd:rgba(255,90,31,.12);
+  --vert:#4ECB71;--vert-sourd:rgba(78,203,113,.13);--or:#F2B23E;
+  --bord:rgba(255,255,255,.075);--bord-2:rgba(255,255,255,.14);
+  --titre:'Archivo',ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --texte:'Inter',ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  --r:22px;--r-s:14px;--pad:clamp(20px,5vw,40px);--ease:cubic-bezier(.22,1,.36,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{background:var(--noir);color:var(--blanc);font-family:var(--texte);font-size:16px;line-height:1.6;
+  min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--orange);outline-offset:3px;border-radius:8px}
+
+h1,h2,h3{font-family:var(--titre);font-weight:800;line-height:1.06;letter-spacing:-.03em}
+h1{font-size:clamp(33px,6vw,58px)}
+h2{font-size:clamp(25px,4.2vw,42px)}
+h3{font-size:clamp(18px,2.3vw,23px);font-weight:700}
+em{color:var(--orange);font-style:normal}
+.lede{color:var(--gris);font-size:clamp(16px,1.9vw,19px);line-height:1.65;max-width:60ch}
+.centre{text-align:center}.centre .lede{margin-inline:auto}
+
+.pill{display:inline-flex;align-items:center;gap:9px;padding:9px 18px;border-radius:99px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  border:1px solid var(--bord-2);color:var(--gris)}
+.pill--o{border-color:rgba(255,90,31,.4);color:var(--orange);background:var(--orange-sourd)}
+.pill--v{border-color:rgba(78,203,113,.4);color:var(--vert);background:var(--vert-sourd)}
+.pill--or{border-color:rgba(242,178,62,.42);color:var(--or);background:rgba(242,178,62,.11)}
+
+.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16px;padding:15px var(--pad);
+  background:rgba(10,10,11,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--bord)}
+.logo{font-family:var(--titre);font-weight:900;font-size:22px;letter-spacing:-.04em}
+.logo i{color:var(--orange);font-style:normal}
+.nav{margin-left:auto;display:flex;align-items:center;gap:24px}
+.nav a{font-size:14px;color:var(--gris)}
+.nav a:hover{color:var(--blanc)}
+@media(max-width:760px){.nav a:not(.nav-cta){display:none}}
+
+.sec{padding:clamp(46px,8vh,96px) var(--pad)}
+.wrap{width:100%;max-width:1120px;margin:0 auto}
+.wrap--s{max-width:860px}
+.duo{display:grid;grid-template-columns:1.06fr .94fr;gap:clamp(26px,4vw,54px);align-items:start}
+@media(max-width:940px){.duo{grid-template-columns:1fr;gap:32px}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:16px 30px;border-radius:99px;
+  font-family:var(--titre);font-weight:700;font-size:15.5px;
+  transition:transform .16s var(--ease),background .18s,border-color .18s,box-shadow .2s}
+.btn:active{transform:translateY(1px) scale(.985)}
+.btn--o{background:var(--orange);color:#fff;box-shadow:0 12px 34px -14px rgba(255,90,31,.85)}
+.btn--o:hover{background:var(--orange-clair)}
+.btn--o:disabled{opacity:.3;cursor:not-allowed;box-shadow:none}
+.btn--v{border:1px solid var(--bord-2);color:var(--blanc);background:var(--nuit)}
+.btn--v:hover{background:var(--nuit-2)}
+.btn--n{color:var(--gris);padding:12px 6px;font-family:var(--texte);font-weight:500}
+.btn--n:hover{color:var(--blanc)}
+.actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:30px}
+.centre .actions{justify-content:center}
+
+.carte{background:var(--nuit);border:1px solid var(--bord);border-radius:var(--r);padding:clamp(24px,3.4vw,34px)}
+.carte--o{border-color:rgba(255,90,31,.42)}
+.carte--colle{position:sticky;top:104px}
+@media(max-width:940px){.carte--colle{position:static}}
+
+/* Bandeau bonus */
+.ruban{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-top:26px;padding:18px 22px;
+  border-radius:var(--r-s);border:1px solid rgba(242,178,62,.32);background:rgba(242,178,62,.08)}
+.ruban span{font-size:14.5px}
+
+/* Horloge */
+.horloge{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px}
+.horloge div{background:var(--nuit-2);border:1px solid var(--bord);border-radius:var(--r-s);padding:16px 6px;text-align:center}
+.horloge b{display:block;font-family:var(--titre);font-weight:900;font-size:clamp(21px,4vw,32px);letter-spacing:-.05em;
+  line-height:1;font-variant-numeric:tabular-nums;color:var(--orange)}
+.horloge span{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--gris-fonce);margin-top:8px}
+.places{display:flex;align-items:center;gap:11px;margin-top:20px;font-family:var(--mono);font-size:11.5px;
+  letter-spacing:.1em;color:var(--gris)}
+.places i{width:8px;height:8px;border-radius:99px;background:var(--or);flex:none}
+.note{font-size:12px;color:var(--gris-fonce);margin-top:14px;line-height:1.5}
+.err{color:var(--orange)}
+
+/* ═════════ FORMULAIRE ═════════ */
+.fetapes{display:flex;align-items:center;margin-bottom:28px}
+.fet{display:flex;align-items:center;gap:10px;flex:none}
+.fet-d{width:26px;height:26px;border-radius:99px;display:grid;place-items:center;font-family:var(--mono);
+  font-size:11px;font-weight:600;background:var(--nuit-2);border:1px solid var(--bord);color:var(--gris-fonce);
+  transition:all .3s var(--ease)}
+.fet-l{font-size:12.5px;color:var(--gris-fonce)}
+.fbar{width:30px;height:1px;background:var(--nuit-3);margin:0 13px;flex:none}
+.fet.fait .fet-d{background:var(--vert);border-color:var(--vert);color:#08170E}
+.fet.ici .fet-d{background:var(--orange);border-color:var(--orange);color:#fff}
+.fet.ici .fet-l,.fet.fait .fet-l{color:var(--blanc)}
+@media(max-width:620px){.fet-l{display:none}.fbar{width:20px;margin:0 8px}}
+
+.fpage{display:none;animation:up .4s var(--ease) both}
+.fpage.on{display:block}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+.champ{margin-top:24px}
+.lbl{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--gris-fonce);margin-bottom:12px}
+.input{width:100%;padding:16px 19px;border-radius:var(--r-s);border:1px solid var(--bord);background:var(--nuit-2);
+  color:var(--blanc);font-size:16px;transition:border-color .2s,box-shadow .2s}
+.input::placeholder{color:var(--gris-fonce)}
+.input:focus{border-color:var(--orange);box-shadow:0 0 0 4px var(--orange-sourd);outline:none}
+textarea.input{min-height:112px;resize:vertical;line-height:1.55}
+select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239A9AA0' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 17px center}
+select.input option{background:#161617}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.deux{grid-template-columns:1fr}}
+.opts{display:flex;flex-wrap:wrap;gap:9px}
+.opt{padding:12px 18px;border-radius:99px;font-size:14.5px;border:1px solid var(--bord);background:var(--nuit-2);
+  color:var(--gris);transition:all .18s var(--ease)}
+.opt:hover{border-color:var(--bord-2);color:var(--blanc)}
+.opt.on{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:600}
+.coche{display:flex;gap:12px;align-items:flex-start;margin-top:22px;font-size:13.5px;color:var(--gris);line-height:1.5}
+.coche input{width:18px;height:18px;flex:none;margin-top:3px;accent-color:var(--orange)}
+.compte{font-family:var(--mono);font-size:10.5px;color:var(--gris-fonce);text-align:right;margin-top:8px}
+
+.recap{display:flex;flex-direction:column;gap:8px}
+.recap-l{display:grid;grid-template-columns:160px 1fr;gap:16px;padding:13px 17px;background:var(--nuit-2);
+  border:1px solid var(--bord);border-radius:11px;font-size:14px}
+.recap-l b{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--gris-fonce);padding-top:3px}
+@media(max-width:560px){.recap-l{grid-template-columns:1fr;gap:4px}}
+
+.envoye{display:none;text-align:center;padding:40px 16px}
+.rond{width:78px;height:78px;border-radius:99px;margin:0 auto 24px;display:grid;place-items:center;
+  background:var(--vert);animation:pop .55s var(--ease) both}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.envoye p{color:var(--gris);font-size:15px;max-width:46ch;margin:14px auto 0;line-height:1.65}
+
+/* ═════════ CRÉDIBILITÉ ═════════ */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:28px}
+@media(max-width:660px){.stats{grid-template-columns:1fr}}
+.stat{background:var(--nuit);border:1px solid var(--bord);border-radius:var(--r);padding:24px 22px}
+.stat b{display:block;font-family:var(--titre);font-weight:900;font-size:34px;letter-spacing:-.05em;color:var(--orange);line-height:1}
+.stat span{display:block;font-size:13px;color:var(--gris);margin-top:9px;line-height:1.5}
+.portrait{width:100%;aspect-ratio:4/5;border-radius:var(--r);border:1px solid var(--bord);overflow:hidden;
+  background:var(--nuit);display:grid;place-items:center;position:relative}
+.portrait img{width:100%;height:100%;object-fit:cover}
+.portrait-vide{text-align:center;padding:24px;font-family:var(--mono);font-size:11px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--gris-fonce);line-height:1.9}
+
+/* ═════════ TÉMOIGNAGES ═════════ */
+.temoins{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:15px;margin-top:28px}
+.temoin{background:var(--nuit);border:1px solid var(--bord);border-radius:var(--r);padding:26px;
+  transition:transform .22s var(--ease),background .22s}
+.temoin:hover{transform:translateY(-3px);background:var(--nuit-2)}
+.temoin-r{font-family:var(--mono);font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--vert)}
+.temoin-q{font-size:15px;line-height:1.6;margin-top:15px}
+.temoin-w{display:flex;align-items:center;gap:13px;margin-top:20px;padding-top:18px;border-top:1px solid var(--bord)}
+.temoin-a{width:42px;height:42px;border-radius:99px;flex:none;overflow:hidden;background:var(--nuit-3);
+  display:grid;place-items:center;font-family:var(--mono);font-size:12px;color:var(--gris)}
+.temoin-a img{width:100%;height:100%;object-fit:cover}
+.temoin-n{font-weight:600;font-size:14px}
+.temoin-c{font-size:12.5px;color:var(--gris-fonce)}
+.vide{border:1px dashed var(--bord-2);border-radius:var(--r);padding:34px;text-align:center;color:var(--gris-fonce);
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;line-height:2;margin-top:28px}
+
+/* ═════════ ENGAGEMENTS / PROFILS ═════════ */
+.eng{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:15px;margin-top:28px}
+.eng-c{background:var(--nuit);border:1px solid var(--bord);border-radius:var(--r);padding:26px}
+.eng-c b{display:flex;align-items:center;gap:11px;font-family:var(--titre);font-weight:700;font-size:17px;letter-spacing:-.02em}
+.eng-c b s{width:22px;height:22px;border-radius:99px;background:var(--vert-sourd);border:1px solid rgba(78,203,113,.4);
+  display:grid;place-items:center;flex:none;text-decoration:none}
+.eng-c p{color:var(--gris);font-size:14.5px;margin-top:13px;line-height:1.6}
+
+.profils{display:flex;flex-direction:column;gap:12px;margin-top:28px}
+.profil{display:grid;grid-template-columns:46px 1fr;gap:20px;padding:24px 26px;background:var(--nuit);
+  border:1px solid var(--bord);border-radius:var(--r);transition:all .2s var(--ease)}
+.profil:hover{background:var(--nuit-2);border-color:var(--bord-2)}
+.profil-n{font-family:var(--titre);font-weight:900;font-size:19px;color:var(--orange);padding-top:2px}
+.profil b{display:block;font-family:var(--titre);font-weight:700;font-size:17.5px;letter-spacing:-.025em}
+.profil p{color:var(--gris);font-size:14.5px;margin-top:9px;line-height:1.6}
+@media(max-width:560px){.profil{grid-template-columns:1fr;gap:8px}}
+
+.pied{padding:38px var(--pad) 48px;border-top:1px solid var(--bord)}
+.pied-in{max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  font-size:12.5px;color:var(--gris-fonce)}
+.pied-l{display:flex;gap:20px;flex-wrap:wrap}
+.pied-l a:hover{color:var(--blanc)}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+
+<body>
+
+<header class="top">
+  <a class="logo" href="./index.html">LEV<i>I</i>ER</a>
+  <nav class="nav">
+    <a href="./scan.html">Le scan</a>
+    <a href="./session.html">La session</a>
+    <a class="btn btn--o nav-cta" href="#dossier" style="padding:11px 22px;font-size:14px">Déposer mon dossier</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ══════ HERO ══════ -->
+  <section class="sec" style="padding-top:clamp(38px,6vh,74px)">
+    <div class="wrap">
+      <div class="duo">
+        <div>
+          <span class="pill pill--o" id="h-pill">Accompagnement · sur dossier</span>
+          <h1 style="margin-top:24px">Dépose ton dossier.<br>On regarde si<br><em>c'est fait pour toi</em>.</h1>
+          <p class="lede" style="margin-top:22px" id="h-lede"></p>
+
+          <div class="ruban" id="ruban">
+            <span class="pill pill--or" id="ruban-tag"></span>
+            <span id="ruban-txt"></span>
+          </div>
+
+          <div class="actions">
+            <a class="btn btn--o" href="#dossier">
+              Remplir mon dossier
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a class="btn btn--n" href="#profils">Est-ce que c'est pour moi ? →</a>
+          </div>
+        </div>
+
+        <aside class="carte carte--colle">
+          <span class="pill">Les candidatures ferment dans</span>
+          <div class="horloge" id="horloge">
+            <div><b data-j>–</b><span>jours</span></div>
+            <div><b data-h>–</b><span>heures</span></div>
+            <div><b data-m>–</b><span>min</span></div>
+            <div><b data-s>–</b><span>sec</span></div>
+          </div>
+          <div class="places" id="places"></div>
+          <p class="note" id="cloture-txt"></p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ DOSSIER ══════ -->
+  <section class="sec" id="dossier" style="padding-top:0">
+    <div class="wrap wrap--s">
+      <div class="carte">
+
+        <div id="form-live">
+          <span class="pill">Ton dossier · 3 minutes</span>
+          <h2 style="margin-top:20px">Parle-nous de <em>ta situation</em>.</h2>
+          <p class="lede" style="margin-top:14px;font-size:16px;margin-bottom:32px">
+            Ces réponses servent à préparer l'échange, pas à te noter. Sois factuel plutôt que flatteur :
+            un dossier honnête donne un appel utile.
+          </p>
+
+          <div class="fetapes" id="fetapes"></div>
+
+          <!-- Étape 1 -->
+          <div class="fpage on" id="fp-1">
+            <div class="champ"><span class="lbl">Ton activité</span><div class="opts" id="o-secteur" role="group" aria-label="Secteur"></div></div>
+            <div class="champ"><span class="lbl">Depuis combien de temps</span><div class="opts" id="o-anciennete" role="group" aria-label="Ancienneté"></div></div>
+            <div class="champ"><span class="lbl">Ton équipe aujourd'hui</span><div class="opts" id="o-equipe" role="group" aria-label="Équipe"></div></div>
+            <div class="actions"><button class="btn btn--o" data-next="2" disabled>Continuer</button></div>
+          </div>
+
+          <!-- Étape 2 -->
+          <div class="fpage" id="fp-2">
+            <div class="champ"><span class="lbl">Chiffre d'affaires des douze derniers mois</span><div class="opts" id="o-ca" role="group" aria-label="Chiffre d'affaires"></div></div>
+            <div class="champ"><span class="lbl">Ce qui bloque en premier</span><div class="opts" id="o-frein" role="group" aria-label="Frein"></div></div>
+            <div class="champ">
+              <label class="lbl" for="f-contexte">Ta situation en quelques lignes</label>
+              <textarea class="input" id="f-contexte" maxlength="600"
+                placeholder="Ce que tu as déjà tenté, ce qui n'a pas tenu, et ce que tu voudrais avoir réglé dans six mois."></textarea>
+              <div class="compte"><span id="c-contexte">0</span> / 600</div>
+            </div>
+            <div class="actions">
+              <button class="btn btn--o" data-next="3" disabled>Continuer</button>
+              <button class="btn btn--n" data-prev="1">← Retour</button>
+            </div>
+          </div>
+
+          <!-- Étape 3 -->
+          <div class="fpage" id="fp-3">
+            <div class="deux">
+              <div class="champ" style="margin-top:0">
+                <label class="lbl" for="f-prenom">Prénom</label>
+                <input class="input" id="f-prenom" type="text" autocomplete="given-name" maxlength="40" placeholder="Alex">
+              </div>
+              <div class="champ" style="margin-top:0">
+                <label class="lbl" for="f-nom">Nom</label>
+                <input class="input" id="f-nom" type="text" autocomplete="family-name" maxlength="40" placeholder="Martin">
+              </div>
+            </div>
+            <div class="deux" style="margin-top:16px">
+              <div class="champ" style="margin-top:0">
+                <label class="lbl" for="f-mail">E-mail</label>
+                <input class="input" id="f-mail" type="email" autocomplete="email" placeholder="toi@exemple.fr">
+              </div>
+              <div class="champ" style="margin-top:0">
+                <label class="lbl" for="f-tel">Téléphone</label>
+                <input class="input" id="f-tel" type="tel" autocomplete="tel" placeholder="06 12 34 56 78">
+              </div>
+            </div>
+            <div class="champ">
+              <label class="lbl" for="f-dispo">Ta disponibilité pour un échange</label>
+              <select class="input" id="f-dispo">
+                <option value="">Choisir…</option>
+                <option>En semaine, le matin</option>
+                <option>En semaine, l'après-midi</option>
+                <option>En soirée après 18 h</option>
+                <option>Le week-end</option>
+              </select>
+            </div>
+            <label class="coche">
+              <input type="checkbox" id="f-rgpd">
+              <span>J'accepte que mes réponses soient utilisées pour étudier mon dossier et préparer l'échange. Je peux demander leur suppression à tout moment.</span>
+            </label>
+            <div class="champ">
+              <span class="lbl">Récapitulatif</span>
+              <div class="recap" id="recap"></div>
+            </div>
+            <div class="actions">
+              <button class="btn btn--o" id="f-send" disabled>Envoyer mon dossier</button>
+              <button class="btn btn--n" data-prev="2">← Retour</button>
+            </div>
+            <p class="note" id="f-note">Réponse sous quarante-huit heures ouvrées, que le dossier soit retenu ou non.</p>
+          </div>
+        </div>
+
+        <div class="envoye" id="form-envoye">
+          <div class="rond" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17.5 19 7" stroke="#0A0A0B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h2 id="envoye-t"><em>Dossier reçu.</em></h2>
+          <p>Tu reçois un accusé par e-mail dans la minute. La réponse arrive sous quarante-huit heures ouvrées, retenue ou non — on ne laisse pas de dossier sans réponse.</p>
+          <div class="actions" style="justify-content:center">
+            <a class="btn btn--v" href="./scan.html">Faire le scan en attendant</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ CRÉDIBILITÉ ══════ -->
+  <section class="sec" style="padding-top:0">
+    <div class="wrap">
+      <span class="pill">Qui accompagne</span>
+      <div class="duo" style="margin-top:24px">
+        <div>
+          <h2 id="cred-t"></h2>
+          <p class="lede" style="margin-top:20px" id="cred-p"></p>
+          <div class="stats" id="stats"></div>
+        </div>
+        <div class="portrait" id="portrait"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ TÉMOIGNAGES ══════ -->
+  <section class="sec" style="padding-top:0">
+    <div class="wrap">
+      <span class="pill">Ce qu'ils en disent</span>
+      <h2 style="margin-top:22px">Des <em>résultats</em>, pas des compliments.</h2>
+      <div id="temoins-zone"></div>
+    </div>
+  </section>
+
+  <!-- ══════ ENGAGEMENTS ══════ -->
+  <section class="sec" style="padding-top:0">
+    <div class="wrap">
+      <span class="pill">Nos engagements</span>
+      <h2 style="margin-top:22px">Ce sur quoi on <em>ne transige pas</em>.</h2>
+      <div class="eng" id="eng"></div>
+    </div>
+  </section>
+
+  <!-- ══════ PROFILS ══════ -->
+  <section class="sec" id="profils" style="padding-top:0">
+    <div class="wrap">
+      <span class="pill">Est-ce que c'est pour toi</span>
+      <h2 style="margin-top:22px">Tu es au bon endroit <em>si…</em></h2>
+      <p class="lede" style="margin-top:18px">Quatre situations. Si trois te parlent, remplis le dossier. Si aucune ne te parle, ne perds pas ton temps — et garde le scan, qui lui est fait pour tout le monde.</p>
+      <div class="profils" id="profils-zone"></div>
+      <div class="actions">
+        <a class="btn btn--o" href="#dossier">Remplir mon dossier</a>
+        <a class="btn btn--n" href="./scan.html">Rien de tout ça : faire le scan →</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="pied">
+  <div class="pied-in">
+    <span>LEVIER · @ By Brice Jct · Alpha OS · Groupe Alpha Nex Strasbourg</span>
+    <div class="pied-l">
+      <a href="./mentions-legales.html">Mentions légales</a>
+      <a href="./cgv.html">CGV</a>
+      <a href="./confidentialite.html">Confidentialité</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+'use strict';
+const MARQUE='LEVIER';
+
+const CONFIG={
+  cloture:'2026-08-08T23:59:00',          /* date RÉELLE et fixe */
+  places:{ total:12, restantes:5 },        /* null pour masquer */
+  bonus:{ tag:'Offert aux 12 premiers',
+          texte:"Une demi-journée sur site, dans ton entreprise, avec un plan d'exécution à la sortie." },
+
+  accroche:"L'accompagnement se fait en petit comité pour que les échanges restent directs et les exemples comparables. Le dossier sert à vérifier que ta situation entre dans ce cadre — et à te le dire franchement si ce n'est pas le cas.",
+
+  credibilite:{
+    titre:"Vingt ans de terrain,<br>rangés dans <em>un système</em>.",
+    texte:"Le programme n'est pas un cours. C'est ce que j'aurais voulu avoir quand j'ai démarré : la méthode, les modèles, et quelqu'un qui a déjà résolu le problème que tu as aujourd'hui.",
+    portrait:null,                          /* './images/portrait.jpg' */
+    stats:[ {v:'—',l:"de chiffre d'affaires cumulé"},
+            {v:'—',l:'personnes encadrées'},
+            {v:'—',l:'projets menés'} ]
+  },
+
+  /* ⚠ Vrais clients uniquement, avec accord écrit. Vide = bloc masqué. */
+  temoignages:[
+    /* {resultat:'CA ×2 en 14 mois', propos:"…", nom:'…', role:'…', photo:'./images/x.jpg'} */
+  ],
+
+  engagements:[
+    {t:"Transmis par quelqu'un qui l'a fait",
+     d:"Pas un programme construit pour être vendu, mais une méthode extraite d'entreprises réelles, avec les erreurs qui vont avec."},
+    {t:"Un système, pas une conférence",
+     d:"Des cycles avec des livrables : outils, process, tableaux de bord. On construit des choses qui restent quand le cycle est fini."},
+    {t:"Un petit comité",
+     d:"Un nombre volontairement bas, sélectionné par profil et par secteur, pour que les exemples soient comparables et les échanges directs."}
+  ],
+
+  profils:[
+    {t:"Tu as construit quelque chose, et tu plafonnes",
+     d:"Les premières années ont servi à monter l'activité. Maintenant ça bloque, et ce n'est pas une question d'effort — c'est une question de structure."},
+    {t:"Tu as une équipe, mais tout remonte à toi",
+     d:"Les décisions, les urgences, les arbitrages : tout passe par toi. L'organisation existe sur le papier mais ne tient pas sans ta présence."},
+    {t:"Tu as essayé, rien n'a tenu",
+     d:"Formations théoriques, conseils génériques, méthodes qui marchent ailleurs. Tu n'as plus besoin d'inspiration, tu as besoin d'exécution."},
+    {t:"Tu veux exécuter, pas explorer",
+     d:"Tu identifies déjà le problème. Ce qu'il te manque, c'est quelqu'un qui l'a déjà résolu et qui reste dans la boucle pendant que tu le règles."}
+  ],
+
+  lead:{ endpoint:null, apiKey:null }       /* null = mode démo */
+};
+
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const CLOTURE=new Date(CONFIG.cloture);
+
+const CHOIX={
+  secteur:['Bâtiment / travaux','Artisanat','Commerce','Services aux entreprises','Santé / bien-être','Immobilier','Restauration','Autre'],
+  anciennete:["Moins d'un an",'1 à 3 ans','3 à 7 ans','Plus de 7 ans'],
+  equipe:['Seul','1 à 3 personnes','4 à 10 personnes','Plus de 10'],
+  ca:['Moins de 100 K€','100 à 300 K€','300 K€ à 1 M€','1 à 3 M€','Plus de 3 M€'],
+  frein:['Trouver des clients',"Encadrer l'équipe",'Piloter les chiffres','Sortir du quotidien',"Structurer l'offre"]
+};
+const rep={secteur:null,anciennete:null,equipe:null,ca:null,frein:null};
+const ETAPES=[{n:1,l:'Situation'},{n:2,l:'Activité'},{n:3,l:'Contact'}];
+let etape=1;
+
+/* ═════════ HORLOGE ═════════ */
+const pad=n=>String(n).padStart(2,'0');
+function tick(){
+  const reste=CLOTURE-Date.now(), c=$('#horloge');
+  if(reste<=0){
+    c.querySelectorAll('b').forEach(b=>b.textContent='0');
+    $('#cloture-txt').textContent="Les candidatures pour cette session sont closes. Tu peux déposer un dossier pour la suivante.";
+    return;
+  }
+  c.querySelector('[data-j]').textContent=Math.floor(reste/86400000);
+  c.querySelector('[data-h]').textContent=pad(Math.floor(reste/3600000)%24);
+  c.querySelector('[data-m]').textContent=pad(Math.floor(reste/60000)%60);
+  c.querySelector('[data-s]').textContent=pad(Math.floor(reste/1000)%60);
+}
+
+/* ═════════ FORMULAIRE ═════════ */
+function monterOptions(){
+  Object.keys(CHOIX).forEach(k=>{
+    const b=$('#o-'+k); if(!b) return;
+    b.innerHTML=CHOIX[k].map((t,i)=>
+      '<button type="button" class="opt" data-k="'+k+'" data-i="'+i+'" aria-pressed="false">'+t+'</button>').join('');
+  });
+  $$('.opt').forEach(b=>b.addEventListener('click',()=>{
+    const k=b.dataset.k;
+    $$('.opt[data-k="'+k+'"]').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false');});
+    b.classList.add('on'); b.setAttribute('aria-pressed','true');
+    rep[k]=CHOIX[k][+b.dataset.i]; verifier();
+  }));
+}
+function majEtapes(){
+  $('#fetapes').innerHTML=ETAPES.map((e,i)=>{
+    const c=e.n<etape?'fait':(e.n===etape?'ici':'');
+    return '<div class="fet '+c+'"><span class="fet-d">'+(e.n<etape?'✓':e.n)+'</span>'
+      +'<span class="fet-l">'+e.l+'</span></div>'+(i<ETAPES.length-1?'<i class="fbar"></i>':'');
+  }).join('');
+}
+function allerEtape(n){
+  etape=n;
+  $$('.fpage').forEach(p=>p.classList.remove('on'));
+  $('#fp-'+n).classList.add('on');
+  majEtapes();
+  if(n===3) majRecap();
+  $('#dossier').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function verifier(){
+  $('[data-next="2"]').disabled=!(rep.secteur&&rep.anciennete&&rep.equipe);
+  $('[data-next="3"]').disabled=!(rep.ca&&rep.frein&&$('#f-contexte').value.trim().length>=30);
+  const p=$('#f-prenom').value.trim(), n=$('#f-nom').value.trim();
+  const m=$('#f-mail').value.trim(), t=$('#f-tel').value.replace(/\s/g,'');
+  const d=$('#f-dispo').value, ok=$('#f-rgpd').checked;
+  $('#f-send').disabled=!(p&&n&&/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)&&/^\+?[0-9]{9,15}$/.test(t)&&d&&ok);
+}
+function majRecap(){
+  const l=[['Activité',rep.secteur],['Ancienneté',rep.anciennete],['Équipe',rep.equipe],
+           ["Chiffre d'affaires",rep.ca],['Frein principal',rep.frein]];
+  $('#recap').innerHTML=l.map(x=>'<div class="recap-l"><b>'+x[0]+'</b><span>'+(x[1]||'—')+'</span></div>').join('');
+}
+async function envoyer(){
+  const d={...rep,
+    contexte:$('#f-contexte').value.trim(),
+    prenom:$('#f-prenom').value.trim(), nom:$('#f-nom').value.trim(),
+    email:$('#f-mail').value.trim(), telephone:$('#f-tel').value.trim(),
+    disponibilite:$('#f-dispo').value,
+    utm:Object.fromEntries(new URLSearchParams(location.search)),
+    created_at:new Date().toISOString()};
+  if(!CONFIG.lead.endpoint){ console.info('Dossier (mode démo) :',d); return true; }
+  const r=await fetch(CONFIG.lead.endpoint,{
+    method:'POST',
+    headers:{'Content-Type':'application/json','apikey':CONFIG.lead.apiKey,
+             'Authorization':'Bearer '+CONFIG.lead.apiKey,'Prefer':'return=minimal'},
+    body:JSON.stringify(d)});
+  return r.ok;
+}
+
+/* ═════════ BLOCS ═════════ */
+function monterHero(){
+  $('#h-lede').textContent=CONFIG.accroche;
+  if(CONFIG.bonus){ $('#ruban-tag').textContent=CONFIG.bonus.tag; $('#ruban-txt').textContent=CONFIG.bonus.texte; }
+  else $('#ruban').style.display='none';
+  if(CONFIG.places) $('#places').innerHTML='<i></i>'+CONFIG.places.restantes+' places restantes sur '+CONFIG.places.total;
+  else $('#places').style.display='none';
+  const d=CLOTURE.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  $('#cloture-txt').textContent='Clôture le '+d+' à minuit. Les dossiers reçus après passent sur la session suivante.';
+  const u=new URLSearchParams(location.search).get('utm_source');
+  if(u) $('#h-pill').textContent='Accompagnement · sur dossier · via '+u;
+}
+function monterCred(){
+  const c=CONFIG.credibilite;
+  $('#cred-t').innerHTML=c.titre;
+  $('#cred-p').textContent=c.texte;
+  $('#stats').innerHTML=c.stats.map(s=>'<div class="stat"><b>'+s.v+'</b><span>'+s.l+'</span></div>').join('');
+  $('#portrait').innerHTML=c.portrait
+    ? '<img src="'+c.portrait+'" alt="Portrait">'
+    : '<div class="portrait-vide">Portrait à placer<br>CONFIG.credibilite.portrait<br>format 4/5</div>';
+}
+function monterTemoins(){
+  const z=$('#temoins-zone'), t=CONFIG.temoignages;
+  if(!t.length){
+    z.innerHTML='<div class="vide">Emplacement témoignages — vide volontairement.<br>'
+      +'À remplir dans CONFIG.temoignages avec de vrais clients.<br>'
+      +'Nom, fonction et photo nécessitent leur accord écrit.</div>';
+    return;
+  }
+  z.innerHTML='<div class="temoins">'+t.map(x=>{
+    const ini=(x.nom||'?').split(' ').map(m=>m[0]).join('').slice(0,2).toUpperCase();
+    const av=x.photo?'<img src="'+x.photo+'" alt="">':ini;
+    return '<article class="temoin"><div class="temoin-r">'+x.resultat+'</div>'
+      +'<p class="temoin-q">« '+x.propos+' »</p>'
+      +'<div class="temoin-w"><div class="temoin-a">'+av+'</div>'
+      +'<div><div class="temoin-n">'+x.nom+'</div><div class="temoin-c">'+x.role+'</div></div></div></article>';
+  }).join('')+'</div>';
+}
+function monterEng(){
+  $('#eng').innerHTML=CONFIG.engagements.map(e=>
+    '<div class="eng-c"><b><s><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6.2 4.6 8.8 10 3.4" stroke="#4ECB71" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></s>'
+    +e.t+'</b><p>'+e.d+'</p></div>').join('');
+}
+function monterProfils(){
+  $('#profils-zone').innerHTML=CONFIG.profils.map((p,i)=>
+    '<div class="profil"><div class="profil-n">'+String(i+1).padStart(2,'0')+'</div>'
+    +'<div><b>'+p.t+'</b><p>'+p.d+'</p></div></div>').join('');
+}
+
+/* ═════════ INIT ═════════ */
+document.addEventListener('DOMContentLoaded',()=>{
+  document.title='Candidature — '+MARQUE;
+  monterHero(); monterOptions(); monterCred(); monterTemoins();
+  monterEng(); monterProfils(); majEtapes();
+
+  $('#f-contexte').addEventListener('input',e=>{$('#c-contexte').textContent=e.target.value.length;verifier();});
+  ['#f-prenom','#f-nom','#f-mail','#f-tel','#f-dispo','#f-rgpd'].forEach(s=>{
+    $(s).addEventListener('input',verifier); $(s).addEventListener('change',verifier);
+  });
+  $$('[data-next]').forEach(b=>b.addEventListener('click',()=>allerEtape(+b.dataset.next)));
+  $$('[data-prev]').forEach(b=>b.addEventListener('click',()=>allerEtape(+b.dataset.prev)));
+
+  $('#f-send').addEventListener('click',async()=>{
+    const btn=$('#f-send'), note=$('#f-note');
+    btn.disabled=true; btn.textContent='Envoi…';
+    let ok=true;
+    try{ok=await envoyer();}catch(_){ok=false;}
+    if(ok){
+      $('#envoye-t').innerHTML=$('#f-prenom').value.trim()+', <em>dossier reçu.</em>';
+      $('#form-live').style.display='none';
+      $('#form-envoye').style.display='block';
+      $('#dossier').scrollIntoView({behavior:'smooth',block:'start'});
+    }else{
+      btn.disabled=false; btn.textContent='Envoyer mon dossier';
+      note.textContent="L'envoi n'a pas abouti. Réessaie dans un instant."; note.className='note err';
+    }
+  });
+
+  tick(); setInterval(tick,1000);
+});
+</script>
+</body>
+</html>

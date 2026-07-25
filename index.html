@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LEVIER — Trouve celui qui débloque tout le reste</title>
+<meta name="description" content="Trois accès selon où tu en es : le scan de ton business, la session en direct, ou l'accompagnement.">
+<meta name="theme-color" content="#0A0A0B">
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     LEVIER — accueil
+     Single-file HTML · vanilla JS · zéro dépendance hors polices
+     @ By Brice Jct · Alpha OS · Groupe Alpha Nex Strasbourg
+     ───────────────────────────────────────────────────────────────────
+     FICHIERS LIÉS   ./scan.html · ./session.html · ./candidature.html
+     NOM DE MARQUE   constante MARQUE en haut du script
+     ═══════════════════════════════════════════════════════════════════ -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+/* ═════════ SYSTÈME — commun aux quatre pages ═════════ */
+:root{
+  --noir:#0A0A0B;
+  --nuit:#161617;
+  --nuit-2:#1F1F21;
+  --nuit-3:#292A2C;
+  --blanc:#FFFFFF;
+  --gris:#9A9AA0;
+  --gris-fonce:#5E5E66;
+  --orange:#FF5A1F;
+  --orange-clair:#FF7A47;
+  --orange-sourd:rgba(255,90,31,.12);
+  --vert:#4ECB71;
+  --vert-sourd:rgba(78,203,113,.13);
+  --or:#F2B23E;
+  --bord:rgba(255,255,255,.075);
+  --bord-2:rgba(255,255,255,.14);
+
+  --titre:'Archivo',ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --texte:'Inter',ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;
+
+  --r:22px;--r-s:14px;
+  --pad:clamp(20px,5vw,40px);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{background:var(--noir);color:var(--blanc);font-family:var(--texte);font-size:16px;line-height:1.6;
+  min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+button{background:none;border:0;cursor:pointer;font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--orange);outline-offset:3px;border-radius:8px}
+
+h1,h2,h3{font-family:var(--titre);font-weight:800;line-height:1.06;letter-spacing:-.03em}
+h1{font-size:clamp(36px,7vw,68px)}
+h2{font-size:clamp(27px,4.6vw,46px)}
+h3{font-size:clamp(19px,2.4vw,25px);font-weight:700}
+em{color:var(--orange);font-style:normal}
+.lede{color:var(--gris);font-size:clamp(16px,1.9vw,19px);line-height:1.65;max-width:60ch}
+.centre{text-align:center}
+.centre .lede{margin-inline:auto}
+
+.pill{display:inline-flex;align-items:center;gap:9px;padding:9px 18px;border-radius:99px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  border:1px solid var(--bord-2);color:var(--gris)}
+.pill--o{border-color:rgba(255,90,31,.4);color:var(--orange);background:var(--orange-sourd)}
+.pill--v{border-color:rgba(78,203,113,.4);color:var(--vert);background:var(--vert-sourd)}
+
+/* ═════════ BARRE ═════════ */
+.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16px;padding:15px var(--pad);
+  background:rgba(10,10,11,.82);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--bord)}
+.logo{font-family:var(--titre);font-weight:900;font-size:22px;letter-spacing:-.04em}
+.logo i{color:var(--orange);font-style:normal}
+.nav{margin-left:auto;display:flex;align-items:center;gap:26px}
+.nav a{font-size:14px;color:var(--gris);transition:color .18s}
+.nav a:hover{color:var(--blanc)}
+@media(max-width:760px){.nav a:not(.nav-cta){display:none}}
+
+/* ═════════ BOUTONS ═════════ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:16px 30px;
+  border-radius:99px;font-family:var(--titre);font-weight:700;font-size:15.5px;letter-spacing:-.01em;
+  transition:transform .16s var(--ease),background .18s,border-color .18s,box-shadow .2s}
+.btn:active{transform:translateY(1px) scale(.985)}
+.btn--o{background:var(--orange);color:#fff;box-shadow:0 12px 34px -14px rgba(255,90,31,.85)}
+.btn--o:hover{background:var(--orange-clair);box-shadow:0 16px 44px -14px rgba(255,90,31,1)}
+.btn--o:disabled{opacity:.32;cursor:not-allowed;box-shadow:none}
+.btn--b{background:var(--blanc);color:#0A0A0B}
+.btn--b:hover{background:#E9E9EC}
+.btn--v{border:1px solid var(--bord-2);color:var(--blanc);background:var(--nuit)}
+.btn--v:hover{background:var(--nuit-2)}
+.btn--n{color:var(--gris);padding:12px 6px;font-family:var(--texte);font-weight:500}
+.btn--n:hover{color:var(--blanc)}
+.actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:34px}
+.centre .actions{justify-content:center}
+
+.sec{padding:clamp(52px,9vh,110px) var(--pad)}
+.wrap{width:100%;max-width:1120px;margin:0 auto}
+.wrap--s{max-width:820px}
+
+/* ═════════ HERO ═════════ */
+.hero{padding-top:clamp(46px,8vh,90px)}
+.hero h1{margin-top:26px}
+.hero .lede{margin-top:24px}
+.reveal{opacity:0;transform:translateY(18px);animation:up .7s var(--ease) forwards}
+@keyframes up{to{opacity:1;transform:none}}
+.d1{animation-delay:.05s}.d2{animation-delay:.14s}.d3{animation-delay:.23s}.d4{animation-delay:.32s}
+
+/* ═════════ LES TROIS ACCÈS ═════════ */
+.acces{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
+@media(max-width:980px){.acces{grid-template-columns:1fr}}
+.acc{display:flex;flex-direction:column;background:var(--nuit);border:1px solid var(--bord);
+  border-radius:var(--r);padding:30px;position:relative;overflow:hidden;
+  transition:transform .24s var(--ease),border-color .24s,background .24s}
+.acc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--acc);
+  transform:scaleX(0);transform-origin:left;transition:transform .36s var(--ease)}
+.acc:hover{transform:translateY(-5px);background:var(--nuit-2);border-color:var(--bord-2)}
+.acc:hover::before,.acc.reco::before{transform:scaleX(1)}
+.acc.reco{border-color:var(--acc)}
+.acc-tag{position:absolute;top:18px;right:18px;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;
+  text-transform:uppercase;padding:6px 11px;border-radius:99px;background:var(--acc);color:#0A0A0B;
+  font-weight:600;opacity:0;transform:translateY(-6px);transition:all .3s var(--ease)}
+.acc.reco .acc-tag{opacity:1;transform:none}
+.acc-num{font-family:var(--titre);font-weight:900;font-size:44px;letter-spacing:-.05em;color:var(--acc);line-height:1}
+.acc h3{margin-top:16px}
+.acc-p{color:var(--gris);font-size:15px;margin-top:14px;flex:1;line-height:1.6}
+.acc-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.mini{font-family:var(--mono);font-size:10px;letter-spacing:.11em;text-transform:uppercase;padding:6px 11px;
+  border-radius:99px;border:1px solid var(--bord);color:var(--gris-fonce)}
+.acc-go{margin-top:24px;display:inline-flex;align-items:center;gap:9px;font-family:var(--titre);
+  font-weight:700;font-size:15px;color:var(--blanc)}
+.acc-go svg{transition:transform .24s var(--ease)}
+.acc:hover .acc-go svg{transform:translateX(5px)}
+
+/* ═════════ ORIENTATION ═════════ */
+.orient{background:var(--nuit);border:1px solid var(--bord);border-radius:var(--r);
+  padding:clamp(26px,4vw,46px);position:relative;overflow:hidden}
+.orient::after{content:'';position:absolute;top:-140px;right:-120px;width:340px;height:340px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,90,31,.16),transparent 68%);pointer-events:none}
+.qbloc{margin-top:30px;position:relative}
+.qlbl{display:flex;align-items:center;gap:11px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--gris-fonce);margin-bottom:14px}
+.qlbl b{width:22px;height:22px;border-radius:99px;background:var(--nuit-3);display:grid;place-items:center;
+  font-size:10px;color:var(--gris);flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{padding:13px 20px;border-radius:99px;font-size:14.5px;border:1px solid var(--bord);color:var(--gris);
+  background:var(--nuit-2);transition:all .18s var(--ease)}
+.chip:hover{border-color:var(--bord-2);color:var(--blanc)}
+.chip.on{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:600}
+.verdict{margin-top:32px;padding-top:28px;border-top:1px solid var(--bord);display:none;position:relative}
+.verdict.on{display:block;animation:up .45s var(--ease) both}
+.verdict h3{margin-top:12px}
+.verdict p{color:var(--gris);font-size:15.5px;margin-top:12px;max-width:58ch;line-height:1.65}
+
+/* ═════════ SÉQUENCE ═════════ */
+.seq{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
+@media(max-width:860px){.seq{grid-template-columns:1fr}}
+.seq-c{background:var(--nuit);border:1px solid var(--bord);border-radius:var(--r);padding:28px}
+.seq-n{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--orange)}
+.seq-c strong{display:block;font-family:var(--titre);font-weight:800;font-size:20px;letter-spacing:-.025em;margin-top:14px}
+.seq-c p{color:var(--gris);font-size:14.5px;margin-top:10px;line-height:1.6}
+
+/* ═════════ CITATION ═════════ */
+.cite{margin-top:34px;padding:28px 30px;background:var(--nuit);border-left:4px solid var(--orange);
+  border-radius:0 var(--r) var(--r) 0}
+.cite p{font-size:clamp(17px,2.3vw,21px);font-style:italic;line-height:1.55}
+.cite span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--gris-fonce);margin-top:16px}
+
+/* ═════════ PIED ═════════ */
+.pied{padding:38px var(--pad) 48px;border-top:1px solid var(--bord)}
+.pied-in{max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  font-size:12.5px;color:var(--gris-fonce)}
+.pied-l{display:flex;gap:20px;flex-wrap:wrap}
+.pied-l a:hover{color:var(--blanc)}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+
+<body>
+
+<header class="top">
+  <a class="logo" href="./index.html">LEV<i>I</i>ER</a>
+  <nav class="nav">
+    <a href="./scan.html">Le scan</a>
+    <a href="./session.html">La session</a>
+    <a href="./candidature.html">L'accompagnement</a>
+    <a class="btn btn--o nav-cta" href="#acces" style="padding:11px 22px;font-size:14px">Commencer</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ══════ HERO ══════ -->
+  <section class="sec hero centre">
+    <div class="wrap wrap--s">
+      <span class="pill pill--o reveal d1">Cinq leviers · un seul bloque</span>
+      <h1 class="reveal d2">Ton business ne manque<br>pas d'<em>effort</em>.<br>Il manque de <em>direction</em>.</h1>
+      <p class="lede reveal d3">
+        Cinq leviers font tourner une activité. Quand ça stagne, c'est presque toujours
+        un seul qui bloque les quatre autres — et ce n'est jamais celui qu'on croit.
+        Commence par savoir lequel.
+      </p>
+      <div class="actions reveal d4">
+        <a class="btn btn--o" href="./scan.html">
+          Lancer le scan · 4 min
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="btn btn--n" href="#orientation">Je ne sais pas par où commencer →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ LES TROIS ACCÈS ══════ -->
+  <section class="sec" id="acces" style="padding-top:0">
+    <div class="wrap">
+      <div class="centre">
+        <span class="pill">Les trois accès</span>
+        <h2 style="margin-top:22px">Chacun répond à un <em>moment précis</em>.</h2>
+        <p class="lede" style="margin-top:18px">Ils s'enchaînent, mais rien n'est verrouillé : tu entres par celui qui correspond à ta situation.</p>
+      </div>
+      <div class="acces" id="acces-zone"></div>
+    </div>
+  </section>
+
+  <!-- ══════ ORIENTATION ══════ -->
+  <section class="sec" id="orientation" style="padding-top:0">
+    <div class="wrap wrap--s">
+      <div class="orient">
+        <span class="pill pill--o">Orientation · 2 questions</span>
+        <h2 style="margin-top:22px">Dis-moi <em>où tu en es</em>.</h2>
+        <p class="lede" style="margin-top:14px;font-size:16.5px">Deux réponses suffisent pour savoir par où entrer. Rien n'est envoyé nulle part.</p>
+
+        <div class="qbloc">
+          <span class="qlbl"><b>1</b>Ton activité aujourd'hui</span>
+          <div class="chips" id="q1" role="group" aria-label="Ton activité aujourd'hui"></div>
+        </div>
+        <div class="qbloc">
+          <span class="qlbl"><b>2</b>Ce que tu cherches maintenant</span>
+          <div class="chips" id="q2" role="group" aria-label="Ce que tu cherches"></div>
+        </div>
+
+        <div class="verdict" id="verdict" role="status" aria-live="polite">
+          <span class="pill pill--v" id="v-lbl"></span>
+          <h3 id="v-titre"></h3>
+          <p id="v-txt"></p>
+          <div class="actions" style="margin-top:26px">
+            <a class="btn btn--o" id="v-cta" href="#">Y aller</a>
+            <button class="btn btn--n" id="v-reset">Recommencer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ SÉQUENCE ══════ -->
+  <section class="sec" style="padding-top:0">
+    <div class="wrap">
+      <div class="centre">
+        <span class="pill">Comment ça s'enchaîne</span>
+        <h2 style="margin-top:22px">Mesurer, comprendre, <em>exécuter</em>.</h2>
+      </div>
+      <div class="seq">
+        <div class="seq-c">
+          <div class="seq-n">01 · D'abord</div>
+          <strong>Tu mesures</strong>
+          <p>Quinze questions, quatre minutes. Tes cinq leviers chiffrés et le point de blocage identifié. Sans ça, toute la suite est de l'improvisation.</p>
+        </div>
+        <div class="seq-c">
+          <div class="seq-n">02 · Ensuite</div>
+          <strong>Tu comprends</strong>
+          <p>La session en direct déroule la méthode sur des cas réels. Tu vois comment on débloque exactement le levier que ton scan a désigné.</p>
+        </div>
+        <div class="seq-c">
+          <div class="seq-n">03 · Si besoin</div>
+          <strong>Tu exécutes accompagné</strong>
+          <p>Pour ceux qui veulent quelqu'un dans la boucle sur plusieurs mois. Sur dossier, parce que le format ne convient pas à tout le monde.</p>
+        </div>
+      </div>
+
+      <div class="cite">
+        <p>« Travailler plus fort sur le mauvais levier, c'est la façon la plus efficace de perdre une année. »</p>
+        <span>Le principe qui a donné son nom à la méthode</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="pied">
+  <div class="pied-in">
+    <span>LEVIER · @ By Brice Jct · Alpha OS · Groupe Alpha Nex Strasbourg</span>
+    <div class="pied-l">
+      <a href="./mentions-legales.html">Mentions légales</a>
+      <a href="./cgv.html">CGV</a>
+      <a href="./confidentialite.html">Confidentialité</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+'use strict';
+/* Nom de marque — change ici, le titre de page suit. */
+const MARQUE='LEVIER';
+
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+
+/* ═════════ LES TROIS ACCÈS ═════════ */
+const ACCES=[
+  {id:'scan', num:'01', acc:'#FF5A1F',
+   t:'Le scan',
+   p:"Quinze questions, quatre minutes. Tu ressors avec tes cinq leviers chiffrés, celui qui te coûte le plus cher, et un plan de trente jours. C'est le point de départ de tout le reste.",
+   tags:['4 minutes','Sans inscription','Rapport PDF'],
+   go:'Lancer le scan', href:'./scan.html'},
+
+  {id:'live', num:'02', acc:'#4ECB71',
+   t:'La session',
+   p:"Une session en ligne où l'on déroule la méthode des cinq leviers sur des cas réels. Tu repars avec le tableau de bord d'une page et les réponses à tes questions.",
+   tags:['75 minutes','Gratuit','Replay 7 jours'],
+   go:'Voir la session', href:'./session.html'},
+
+  {id:'accomp', num:'03', acc:'#F2B23E',
+   t:"L'accompagnement",
+   p:"Un suivi sur plusieurs mois, en petit comité, pour ceux dont l'activité tourne déjà et qui veulent quelqu'un dans la boucle à chaque décision. Sur dossier.",
+   tags:['Sur dossier','Places limitées','Plusieurs mois'],
+   go:'Déposer un dossier', href:'./candidature.html'}
+];
+
+function monterAcces(){
+  $('#acces-zone').innerHTML=ACCES.map(d=>
+    '<a class="acc" data-id="'+d.id+'" href="'+d.href+'" style="--acc:'+d.acc+'">'
+    +'<span class="acc-tag">Recommandé</span>'
+    +'<span class="acc-num">'+d.num+'</span>'
+    +'<h3>'+d.t+'</h3>'
+    +'<p class="acc-p">'+d.p+'</p>'
+    +'<div class="acc-meta">'+d.tags.map(t=>'<span class="mini">'+t+'</span>').join('')+'</div>'
+    +'<span class="acc-go">'+d.go
+    +'<svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
+    +'</a>').join('');
+}
+
+/* ═════════ ORIENTATION ═════════ */
+const Q1=[
+  {k:'idee',   t:"Une idée, rien de lancé"},
+  {k:'debut',  t:"Mes premiers clients"},
+  {k:'tourne', t:"Ça tourne, je veux plus"},
+  {k:'plafond',t:"Je plafonne depuis des mois"}
+];
+const Q2=[
+  {k:'situer', t:"Savoir où ça coince"},
+  {k:'methode',t:"Une méthode à appliquer"},
+  {k:'suivi',  t:"Quelqu'un dans la boucle"}
+];
+
+/* La demande prime, le stade nuance. */
+function aiguiller(a,b){
+  if(b==='situer') return {porte:'scan', lbl:'Ton accès',
+    titre:'Commence par le scan.',
+    txt:"Tu veux savoir où ça coince : c'est exactement ce que le scan mesure. Quatre minutes, cinq leviers chiffrés, et le point de blocage nommé. Tu sauras quoi chercher avant de chercher."};
+
+  if(b==='methode'){
+    if(a==='idee') return {porte:'live', lbl:'Ton accès', titre:'La session en direct.',
+      txt:"Rien n'est encore lancé, donc tu n'as pas de chiffres à mesurer. La session te donne la structure complète avant de démarrer, ce qui t'évite les erreurs de départ les plus coûteuses."};
+    return {porte:'live', lbl:'Ton accès', titre:'La session en direct.',
+      txt:"Tu cherches une méthode applicable. La session la déroule sur des cas réels et tu repars avec le tableau de bord. Fais le scan avant : tu sauras quelle question poser."};
+  }
+
+  if(a==='idee'||a==='debut') return {porte:'live', lbl:'Ma recommandation',
+    titre:"Passe par la session d'abord.",
+    txt:"L'accompagnement est construit pour des activités qui tournent déjà, avec des chiffres à piloter. À ton stade il coûterait cher pour peu de retour. La session te donne la même méthode, et tu reviendras quand tu auras de la matière."};
+
+  return {porte:'accomp', lbl:'Ton accès', titre:"L'accompagnement.",
+    txt:"Activité en place et besoin de quelqu'un dans la boucle sur la durée : c'est le format. Le dossier prend trois minutes et sert à vérifier que le programme correspond vraiment à ta situation."};
+}
+
+const rep={q1:null,q2:null};
+
+function monterQuestions(){
+  $('#q1').innerHTML=Q1.map(o=>'<button type="button" class="chip" data-q="q1" data-k="'+o.k+'" aria-pressed="false">'+o.t+'</button>').join('');
+  $('#q2').innerHTML=Q2.map(o=>'<button type="button" class="chip" data-q="q2" data-k="'+o.k+'" aria-pressed="false">'+o.t+'</button>').join('');
+  $$('.chip').forEach(b=>b.addEventListener('click',()=>{
+    const q=b.dataset.q;
+    $$('.chip[data-q="'+q+'"]').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false');});
+    b.classList.add('on'); b.setAttribute('aria-pressed','true');
+    rep[q]=b.dataset.k;
+    if(rep.q1&&rep.q2) rendreVerdict();
+  }));
+}
+
+function rendreVerdict(){
+  const r=aiguiller(rep.q1,rep.q2);
+  const p=ACCES.find(x=>x.id===r.porte);
+  $('#v-lbl').textContent=r.lbl;
+  $('#v-titre').textContent=r.titre;
+  $('#v-txt').textContent=r.txt;
+  const cta=$('#v-cta');
+  cta.textContent=p.go; cta.href=p.href;
+  $('#verdict').classList.add('on');
+  $$('.acc').forEach(d=>d.classList.toggle('reco', d.dataset.id===r.porte));
+}
+
+function reset(){
+  rep.q1=rep.q2=null;
+  $$('.chip').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false');});
+  $('#verdict').classList.remove('on');
+  $$('.acc').forEach(d=>d.classList.remove('reco'));
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  document.title=MARQUE+' — Trouve celui qui débloque tout le reste';
+  monterAcces(); monterQuestions();
+  $('#v-reset').addEventListener('click',reset);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La session — LEVIER</title>
+<meta name="description" content="De l'arrivée au replay : le parcours complet du participant.">
+<meta name="theme-color" content="#0A0A0B">
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     LEVIER — parcours de la session en direct
+     Single-file HTML · vanilla JS · routeur par hash (compatible Pages)
+     @ By Brice Jct · Alpha OS · Groupe Alpha Nex Strasbourg
+     ───────────────────────────────────────────────────────────────────
+     ROUTES  #/ · #/inscription · #/confirme · #/salle · #/replay · #/carte
+     Le bouton retour du navigateur fonctionne : une seule source de
+     vérité, location.hash, écoutée par hashchange. Aucun pushState.
+     ═══════════════════════════════════════════════════════════════════ -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --noir:#0A0A0B;--nuit:#161617;--nuit-2:#1F1F21;--nuit-3:#292A2C;
+  --blanc:#FFFFFF;--gris:#9A9AA0;--gris-fonce:#5E5E66;
+  --orange:#FF5A1F;--orange-clair:#FF7A47;--orange-sourd:rgba(255,90,31,.12);
+  --vert:#4ECB71;--vert-sourd:rgba(78,203,113,.13);--or:#F2B23E;
+  --bord:rgba(255,255,255,.075);--bord-2:rgba(255,255,255,.14);
+  --titre:'Archivo',ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --texte:'Inter',ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  --r:22px;--r-s:14px;--pad:clamp(20px,5vw,40px);--ease:cubic-bezier(.22,1,.36,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--noir);color:var(--blanc);font-family:var(--texte);font-size:16px;line-height:1.6;
+  min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--orange);outline-offset:3px;border-radius:8px}
+
+h1,h2,h3{font-family:var(--titre);font-weight:800;line-height:1.06;letter-spacing:-.03em}
+h1{font-size:clamp(34px,6.4vw,62px)}
+h2{font-size:clamp(26px,4.4vw,44px)}
+h3{font-size:clamp(18px,2.3vw,23px);font-weight:700}
+em{color:var(--orange);font-style:normal}
+.lede{color:var(--gris);font-size:clamp(16px,1.9vw,19px);line-height:1.65;max-width:60ch}
+.centre{text-align:center}.centre .lede{margin-inline:auto}
+
+.pill{display:inline-flex;align-items:center;gap:9px;padding:9px 18px;border-radius:99px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  border:1px solid var(--bord-2);color:var(--gris)}
+.pill--o{border-color:rgba(255,90,31,.4);color:var(--orange);background:var(--orange-sourd)}
+.pill--v{border-color:rgba(78,203,113,.4);color:var(--vert);background:var(--vert-sourd)}
+
+/* ═════════ BARRE + ÉTAPES ═════════ */
+.top{position:sticky;top:0;z-index:50;background:rgba(10,10,11,.86);backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--bord)}
+.top-in{display:flex;align-items:center;gap:16px;padding:15px var(--pad)}
+.logo{font-family:var(--titre);font-weight:900;font-size:22px;letter-spacing:-.04em}
+.logo i{color:var(--orange);font-style:normal}
+.top-r{margin-left:auto;display:flex;align-items:center;gap:14px}
+.src{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--gris-fonce);
+  border:1px solid var(--bord);padding:6px 12px;border-radius:99px;white-space:nowrap}
+@media(max-width:720px){.src{display:none}}
+.lien-carte{font-size:13px;color:var(--gris)}
+.lien-carte:hover{color:var(--blanc)}
+
+.etapes{display:flex;align-items:center;padding:0 var(--pad) 13px;overflow-x:auto;scrollbar-width:none}
+.etapes::-webkit-scrollbar{display:none}
+.et{display:flex;align-items:center;gap:10px;flex:none;padding-right:14px}
+.et-d{width:24px;height:24px;border-radius:99px;display:grid;place-items:center;flex:none;
+  font-family:var(--mono);font-size:10px;font-weight:600;background:var(--nuit-2);border:1px solid var(--bord);
+  color:var(--gris-fonce);transition:all .3s var(--ease)}
+.et-l{font-size:12.5px;color:var(--gris-fonce);white-space:nowrap;transition:color .3s}
+.et-b{width:26px;height:1px;background:var(--nuit-3);flex:none;margin-right:14px}
+.et.fait .et-d{background:var(--vert);border-color:var(--vert);color:#08170E}
+.et.fait .et-l{color:var(--gris)}
+.et.ici .et-d{background:var(--orange);border-color:var(--orange);color:#fff}
+.et.ici .et-l{color:var(--blanc);font-weight:600}
+@media(max-width:660px){.et-l{display:none}.et{padding-right:8px}.et-b{width:16px;margin-right:8px}}
+
+/* ═════════ BOUTONS ═════════ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:16px 30px;border-radius:99px;
+  font-family:var(--titre);font-weight:700;font-size:15.5px;
+  transition:transform .16s var(--ease),background .18s,border-color .18s,box-shadow .2s}
+.btn:active{transform:translateY(1px) scale(.985)}
+.btn--o{background:var(--orange);color:#fff;box-shadow:0 12px 34px -14px rgba(255,90,31,.85)}
+.btn--o:hover{background:var(--orange-clair)}
+.btn--o:disabled{opacity:.3;cursor:not-allowed;box-shadow:none}
+.btn--v{border:1px solid var(--bord-2);color:var(--blanc);background:var(--nuit)}
+.btn--v:hover{background:var(--nuit-2)}
+.btn--n{color:var(--gris);padding:12px 6px;font-family:var(--texte);font-weight:500}
+.btn--n:hover{color:var(--blanc)}
+.btn--live{background:var(--orange);color:#fff;animation:puls 2.2s ease-in-out infinite}
+@keyframes puls{0%,100%{box-shadow:0 0 0 0 rgba(255,90,31,.55)}50%{box-shadow:0 0 0 16px rgba(255,90,31,0)}}
+.actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:32px}
+.centre .actions{justify-content:center}
+
+/* ═════════ VUES ═════════ */
+.vue{display:none;padding:clamp(38px,7vh,80px) var(--pad) 110px;animation:up .45s var(--ease) both}
+.vue.on{display:block}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.wrap{width:100%;max-width:1120px;margin:0 auto}
+.wrap--s{max-width:820px}
+.duo{display:grid;grid-template-columns:1.08fr .92fr;gap:clamp(26px,4vw,54px);align-items:start}
+@media(max-width:920px){.duo{grid-template-columns:1fr;gap:32px}}
+
+.carte{background:var(--nuit);border:1px solid var(--bord);border-radius:var(--r);padding:clamp(24px,3.4vw,34px)}
+.carte--o{border-color:rgba(255,90,31,.42)}
+.carte--colle{position:sticky;top:118px}
+@media(max-width:920px){.carte--colle{position:static}}
+
+/* Grand rond de confirmation */
+.rond{width:84px;height:84px;border-radius:99px;margin:0 auto 30px;display:grid;place-items:center;
+  background:var(--vert);animation:pop .55s var(--ease) both}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+
+/* Citation */
+.cite{margin-top:32px;padding:26px 30px;background:var(--nuit);border-left:4px solid var(--orange);
+  border-radius:0 var(--r) var(--r) 0}
+.cite p{font-size:clamp(16.5px,2.2vw,20px);font-style:italic;line-height:1.55}
+
+.liste{list-style:none;margin-top:22px;display:flex;flex-direction:column;gap:13px}
+.liste li{display:flex;gap:13px;font-size:15px;line-height:1.5}
+.liste li::before{content:'';flex:none;width:7px;height:7px;border-radius:99px;background:var(--orange);margin-top:8px}
+.mini-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.mini{font-family:var(--mono);font-size:10px;letter-spacing:.11em;text-transform:uppercase;padding:7px 12px;
+  border-radius:99px;border:1px solid var(--bord);color:var(--gris-fonce)}
+
+/* ═════════ HORLOGE ═════════ */
+.horloge{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:24px}
+.horloge div{background:var(--nuit-2);border:1px solid var(--bord);border-radius:var(--r-s);padding:18px 8px;text-align:center}
+.horloge b{display:block;font-family:var(--titre);font-weight:900;font-size:clamp(24px,4.6vw,38px);
+  letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums;color:var(--orange)}
+.horloge span{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--gris-fonce);margin-top:9px}
+
+/* ═════════ FORMULAIRE ═════════ */
+.champ{margin-top:22px}
+.lbl{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--gris-fonce);margin-bottom:12px}
+.input{width:100%;padding:16px 19px;border-radius:var(--r-s);border:1px solid var(--bord);background:var(--nuit-2);
+  color:var(--blanc);font-size:16px;transition:border-color .2s,box-shadow .2s}
+.input::placeholder{color:var(--gris-fonce)}
+.input:focus{border-color:var(--orange);box-shadow:0 0 0 4px var(--orange-sourd);outline:none}
+select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239A9AA0' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 17px center}
+select.input option{background:#161617}
+.coche{display:flex;gap:12px;align-items:flex-start;margin-top:20px;font-size:13.5px;color:var(--gris);line-height:1.5}
+.coche input{width:18px;height:18px;flex:none;margin-top:3px;accent-color:var(--orange)}
+.note{font-size:12px;color:var(--gris-fonce);margin-top:13px;line-height:1.5}
+.err{color:var(--orange)}
+
+/* ═════════ PRÉPARATION ═════════ */
+.prep{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.prep-l{display:flex;align-items:flex-start;gap:15px;padding:19px 22px;background:var(--nuit);
+  border:1px solid var(--bord);border-radius:var(--r-s);cursor:pointer;transition:all .2s var(--ease)}
+.prep-l:hover{background:var(--nuit-2);border-color:var(--bord-2)}
+.prep-b{width:22px;height:22px;border-radius:8px;border:1px solid var(--bord-2);flex:none;margin-top:1px;
+  display:grid;place-items:center;transition:all .2s var(--ease)}
+.prep-b svg{width:12px;height:12px;opacity:0;transition:opacity .2s}
+.prep-l.ok .prep-b{background:var(--vert);border-color:var(--vert)}
+.prep-l.ok .prep-b svg{opacity:1}
+.prep-t{font-weight:600;font-size:15px}
+.prep-d{color:var(--gris);font-size:13.5px;margin-top:5px;line-height:1.5}
+.prep-l.ok .prep-t{color:var(--gris);text-decoration:line-through}
+
+/* ═════════ SCÈNE ═════════ */
+.scene{border:1px solid var(--bord-2);border-radius:var(--r);overflow:hidden;background:#000;aspect-ratio:16/9;
+  display:grid;place-items:center;position:relative;margin-top:26px}
+.scene::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(60% 60% at 50% 42%,rgba(255,90,31,.16),transparent 70%)}
+.scene-in{position:relative;text-align:center;padding:24px}
+.direct{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--orange)}
+.direct::before{content:'';width:8px;height:8px;border-radius:99px;background:var(--orange);animation:clign 1.4s ease-in-out infinite}
+@keyframes clign{0%,100%{opacity:1}50%{opacity:.2}}
+.regles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:24px}
+.regle{background:var(--nuit);border:1px solid var(--bord);border-radius:var(--r-s);padding:20px}
+.regle b{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--orange);margin-bottom:9px}
+.regle p{font-size:14px;color:var(--gris);line-height:1.5}
+
+/* ═════════ CARTE OPÉRATEUR ═════════ */
+.carte-map{display:flex;flex-direction:column;margin-top:28px}
+.noeud{display:grid;grid-template-columns:54px 1fr;gap:20px;position:relative;padding-bottom:26px}
+.noeud:last-child{padding-bottom:0}
+.noeud::before{content:'';position:absolute;left:26px;top:56px;bottom:0;width:1px;background:var(--nuit-3)}
+.noeud:last-child::before{display:none}
+.noeud-n{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-family:var(--titre);
+  font-weight:900;font-size:16px;background:var(--nuit-2);border:1px solid var(--bord);color:var(--orange);z-index:2}
+.noeud-c{background:var(--nuit);border:1px solid var(--bord);border-radius:var(--r);padding:22px 24px;
+  transition:all .2s var(--ease)}
+.noeud-c:hover{border-color:var(--bord-2);background:var(--nuit-2)}
+.noeud-c p{color:var(--gris);font-size:14.5px;margin-top:9px;line-height:1.6}
+.kvs{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.kv{font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:7px 11px;border-radius:8px;
+  background:var(--noir);border:1px solid var(--bord);color:var(--gris-fonce)}
+.kv b{color:var(--blanc);font-weight:600}
+.noeud-go{margin-top:16px;display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--orange)}
+@media(max-width:600px){.noeud{grid-template-columns:42px 1fr;gap:14px}.noeud-n{width:42px;height:42px;font-size:14px}.noeud::before{left:20px;top:44px}}
+
+.pied{padding:38px var(--pad) 48px;border-top:1px solid var(--bord);font-size:12.5px;color:var(--gris-fonce);
+  display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="./index.html">LEV<i>I</i>ER</a>
+    <div class="top-r">
+      <span class="src" id="src"></span>
+      <a class="lien-carte" href="#/carte">Carte du parcours</a>
+    </div>
+  </div>
+  <nav class="etapes" id="etapes" aria-label="Progression dans le parcours"></nav>
+</header>
+
+<main>
+
+  <!-- ══════ 1. ARRIVÉE ══════ -->
+  <section class="vue" id="v-accueil">
+    <div class="wrap">
+      <div class="duo">
+        <div>
+          <span class="pill pill--o" id="a-pill">Invitation · session en direct</span>
+          <h1 style="margin-top:24px">Trois heures par jour<br>sur le mauvais levier,<br>c'est <em>une année perdue</em>.</h1>
+          <p class="lede" style="margin-top:22px">
+            Une session en direct pour ceux qui ont lancé quelque chose et qui sentent que ça
+            avance trop lentement. On regarde les cinq leviers, on identifie celui qui bloque,
+            et tu repars avec un plan de trente jours.
+          </p>
+          <div class="actions">
+            <button class="btn btn--o" data-go="#/inscription">
+              Réserver ma place
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="btn btn--n" data-go="#/carte">Voir le déroulé complet →</button>
+          </div>
+          <div class="mini-tags">
+            <span class="mini" id="a-quand"></span>
+            <span class="mini" id="a-duree"></span>
+            <span class="mini">Gratuit</span>
+            <span class="mini">Replay 7 jours</span>
+          </div>
+        </div>
+
+        <aside class="carte carte--colle">
+          <span class="pill">Ça commence dans</span>
+          <div class="horloge" id="h1">
+            <div><b data-j>–</b><span>jours</span></div>
+            <div><b data-h>–</b><span>heures</span></div>
+            <div><b data-m>–</b><span>min</span></div>
+            <div><b data-s>–</b><span>sec</span></div>
+          </div>
+          <ul class="liste">
+            <li>Les cinq leviers expliqués et mesurés en direct.</li>
+            <li>Trois cas réels décortiqués de bout en bout.</li>
+            <li>Le tableau de bord d'une page à tenir chaque semaine.</li>
+            <li>Questions ouvertes à la fin, sans limite de temps.</li>
+          </ul>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ 2. INSCRIPTION ══════ -->
+  <section class="vue" id="v-inscription">
+    <div class="wrap">
+      <div class="duo">
+        <div>
+          <span class="pill">Étape 2 · inscription</span>
+          <h2 style="margin-top:22px">Ta place, en <em>trois champs</em>.</h2>
+          <p class="lede" style="margin-top:16px">Le lien de connexion part immédiatement par e-mail. Aucun autre envoi, désinscription en un clic.</p>
+
+          <div class="champ">
+            <label class="lbl" for="f-prenom">Ton prénom</label>
+            <input class="input" id="f-prenom" type="text" placeholder="Alex" autocomplete="given-name" maxlength="30">
+          </div>
+          <div class="champ">
+            <label class="lbl" for="f-mail">Ton e-mail</label>
+            <input class="input" id="f-mail" type="email" placeholder="toi@exemple.fr" autocomplete="email">
+          </div>
+          <div class="champ">
+            <label class="lbl" for="f-stade">Où tu en es</label>
+            <select class="input" id="f-stade">
+              <option value="">Choisir…</option>
+              <option>Une idée, rien de lancé</option>
+              <option>Mes premiers clients</option>
+              <option>Ça tourne, je veux plus</option>
+              <option>Je plafonne depuis des mois</option>
+            </select>
+          </div>
+          <label class="coche">
+            <input type="checkbox" id="f-rgpd">
+            <span>J'accepte de recevoir le lien de connexion et le rappel avant la session. Mes données servent uniquement à ça.</span>
+          </label>
+          <div class="actions">
+            <button class="btn btn--o" id="f-send" disabled>Confirmer ma place</button>
+            <button class="btn btn--n" data-go="#/">← Retour</button>
+          </div>
+          <p class="note" id="f-note">Trois champs, rien de plus. Désinscription depuis n'importe quel e-mail.</p>
+        </div>
+
+        <aside class="carte carte--colle">
+          <span class="pill">Récapitulatif</span>
+          <h3 style="margin-top:18px">Session en direct</h3>
+          <div class="mini-tags">
+            <span class="mini" id="i-quand"></span>
+            <span class="mini" id="i-duree"></span>
+          </div>
+          <ul class="liste">
+            <li>En ligne, lien envoyé par e-mail.</li>
+            <li>Replay disponible sept jours.</li>
+            <li>Aucun paiement, aucune carte demandée.</li>
+          </ul>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ 3. CONFIRMATION ══════ -->
+  <section class="vue" id="v-confirme">
+    <div class="wrap">
+      <div class="centre">
+        <div class="rond" aria-hidden="true">
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17.5 19 7" stroke="#0A0A0B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <span class="pill pill--v">Place confirmée</span>
+        <h2 style="margin-top:22px" id="c-titre"><em>C'est confirmé.</em></h2>
+        <p class="lede" style="margin-top:18px">Le lien de connexion vient de partir. Bloque le créneau maintenant — c'est la seule chose qui fait vraiment venir les gens.</p>
+      </div>
+
+      <div class="carte" style="margin-top:36px;max-width:820px;margin-inline:auto">
+        <h3 class="centre">Tu viens de prendre<br><em>une décision qui compte</em>.</h3>
+        <p class="lede centre" style="margin-top:16px;font-size:16px">
+          Beaucoup de gens parlent de structurer leur activité. Très peu réservent réellement un créneau
+          pour le faire. En bloquant celui-ci, tu es déjà dans la minorité qui agit.
+        </p>
+      </div>
+
+      <div class="cite" style="max-width:820px;margin-inline:auto">
+        <p>« Ce ne sont pas ceux qui ont le plus de talent qui avancent. Ce sont ceux qui bloquent la date pendant que les autres réfléchissent. »</p>
+      </div>
+
+      <div class="duo" style="margin-top:36px">
+        <div>
+          <div class="carte">
+            <span class="pill">Ça commence dans</span>
+            <div class="horloge" id="h2">
+              <div><b data-j>–</b><span>jours</span></div>
+              <div><b data-h>–</b><span>heures</span></div>
+              <div><b data-m>–</b><span>min</span></div>
+              <div><b data-s>–</b><span>sec</span></div>
+            </div>
+            <div class="actions" style="margin-top:24px">
+              <button class="btn btn--o" id="c-ics">Ajouter à mon agenda</button>
+              <a class="btn btn--v" id="c-gcal" target="_blank" rel="noopener">Google Agenda</a>
+            </div>
+          </div>
+
+          <h3 style="margin-top:44px">Préparer la session</h3>
+          <p class="lede" style="margin-top:12px;font-size:15.5px">Quatre minutes de préparation valent une heure de session en plus.</p>
+          <div class="prep" id="prep"></div>
+        </div>
+
+        <aside class="carte carte--o carte--colle">
+          <span class="pill pill--o">⚠ Un point important</span>
+          <h3 style="margin-top:18px">La salle n'est pas extensible.</h3>
+          <p style="color:var(--gris);font-size:14.5px;margin-top:12px;line-height:1.6">
+            Chaque place réservée est une place qu'on ne peut pas donner à quelqu'un d'autre.
+            Si tu ne peux plus venir, préviens-nous : ça libère le créneau pour quelqu'un
+            qui attend.
+          </p>
+          <hr style="border:0;border-top:1px solid var(--bord);margin:24px 0">
+          <h3>Pendant que tu attends</h3>
+          <p style="color:var(--gris);font-size:14.5px;margin-top:12px;line-height:1.6">
+            Fais le scan : quinze questions, quatre minutes. Tu arriveras en sachant déjà quel
+            levier bloque chez toi, et quelle question poser.
+          </p>
+          <a class="btn btn--v" href="./scan.html" style="width:100%;margin-top:20px">Lancer le scan</a>
+        </aside>
+      </div>
+
+      <div class="actions centre" style="justify-content:center">
+        <button class="btn btn--n" data-go="#/salle">Aller à la salle d'attente →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ 4. SALLE ══════ -->
+  <section class="vue" id="v-salle">
+    <div class="wrap">
+      <span class="pill">Étape 4 · salle d'attente</span>
+      <h2 style="margin-top:22px" id="s-titre">On ouvre <em>bientôt</em>.</h2>
+
+      <div class="scene">
+        <div class="scene-in">
+          <div class="direct" id="s-badge">En attente</div>
+          <div style="font-family:var(--titre);font-weight:900;font-size:clamp(28px,5.4vw,50px);letter-spacing:-.045em;margin-top:18px" id="s-cd">–</div>
+          <p style="color:var(--gris);font-size:14.5px;margin-top:14px" id="s-sub">Le bouton d'entrée s'active dix minutes avant le début.</p>
+          <button class="btn btn--live" id="s-enter" style="margin-top:24px;display:none">Entrer dans la session</button>
+        </div>
+      </div>
+
+      <div class="regles">
+        <div class="regle"><b>Son</b><p>Mets un casque. La session est dense, et le haut-parleur du téléphone fait décrocher au bout de vingt minutes.</p></div>
+        <div class="regle"><b>Notes</b><p>Une feuille, un stylo. Trois colonnes : je garde, je coupe, je teste cette semaine.</p></div>
+        <div class="regle"><b>Questions</b><p>Écris la tienne maintenant, avant le début. Les questions préparées passent en priorité.</p></div>
+        <div class="regle"><b>Replay</b><p>Il arrive sous vingt-quatre heures et reste sept jours. Mais on n'en fait rien si on ne vient pas en direct.</p></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn--n" data-go="#/confirme">← Retour</button>
+        <button class="btn btn--n" data-go="#/replay">Voir l'après-session →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ 5. APRÈS ══════ -->
+  <section class="vue" id="v-replay">
+    <div class="wrap">
+      <span class="pill">Étape 5 · après la session</span>
+      <h2 style="margin-top:22px">Ce qui compte, c'est<br>ce que tu fais <em>lundi matin</em>.</h2>
+      <p class="lede" style="margin-top:18px">Le replay est là sept jours. Mais l'écart entre ceux qui avancent et les autres ne se joue pas sur le nombre de visionnages.</p>
+
+      <div class="duo" style="margin-top:34px">
+        <div class="prep">
+          <div class="prep-l ok" style="cursor:default">
+            <div class="prep-b"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6.2 4.6 8.8 10 3.4" stroke="#08170E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div><div class="prep-t">Le replay</div><div class="prep-d">Sous vingt-quatre heures, accessible sept jours depuis le lien reçu par e-mail.</div></div>
+          </div>
+          <div class="prep-l ok" style="cursor:default">
+            <div class="prep-b"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6.2 4.6 8.8 10 3.4" stroke="#08170E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div><div class="prep-t">Le tableau de bord</div><div class="prep-d">Le modèle d'une page présenté pendant la session, à remplir chaque vendredi.</div></div>
+          </div>
+          <div class="prep-l ok" style="cursor:default">
+            <div class="prep-b"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6.2 4.6 8.8 10 3.4" stroke="#08170E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div><div class="prep-t">Ton rapport de scan</div><div class="prep-d">Tes cinq leviers chiffrés et ton plan de trente jours, en PDF.</div></div>
+          </div>
+        </div>
+
+        <aside class="carte">
+          <span class="pill">La suite</span>
+          <h3 style="margin-top:18px">Refaire le scan dans trente jours</h3>
+          <p style="color:var(--gris);font-size:14.5px;margin-top:12px;line-height:1.6">
+            C'est la seule mesure honnête. Si le levier le plus faible a bougé, le plan a fonctionné.
+            S'il n'a pas bougé, le problème n'était pas là où on croyait — et ça aussi, c'est une
+            information utile.
+          </p>
+          <a class="btn btn--o" href="./scan.html" style="width:100%;margin-top:22px">Refaire le scan</a>
+          <a class="btn btn--v" href="./candidature.html" style="width:100%;margin-top:12px">Voir l'accompagnement</a>
+        </aside>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn--n" data-go="#/">Revenir au début</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ CARTE OPÉRATEUR ══════ -->
+  <section class="vue" id="v-carte">
+    <div class="wrap wrap--s">
+      <span class="pill pill--o">Vue opérateur</span>
+      <h2 style="margin-top:22px">Le parcours complet,<br>de l'arrivée au <em>replay</em>.</h2>
+      <p class="lede" style="margin-top:18px">Cinq étapes, cinq intentions. Chaque nœud liste ce que le visiteur voit, ce qu'on lui demande, et le point où on le perd le plus souvent.</p>
+      <div class="carte-map" id="map"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="pied">
+  <span>LEVIER · parcours de la session</span>
+  <span>@ By Brice Jct · Alpha OS · Groupe Alpha Nex Strasbourg</span>
+</footer>
+
+<script>
+'use strict';
+const MARQUE='LEVIER';
+
+const CONFIG={
+  live:{
+    titre:'LEVIER — session en direct',
+    debut:'2026-07-30T19:00:00',      /* ISO local · change ici, tout suit */
+    dureeMin:75,
+    lieu:'En ligne',
+    lien:'https://exemple.fr/live',
+    desc:"Les cinq leviers d'un business, mesurés en direct. Repars avec un plan de trente jours."
+  },
+  lead:{ endpoint:null, apiKey:null }   /* null = mode démo */
+};
+
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const DEBUT=new Date(CONFIG.live.debut);
+const FIN=new Date(DEBUT.getTime()+CONFIG.live.dureeMin*60000);
+
+const ETAPES=[
+  {hash:'#/',            id:'accueil',    l:'Arrivée'},
+  {hash:'#/inscription', id:'inscription',l:'Inscription'},
+  {hash:'#/confirme',    id:'confirme',   l:'Confirmation'},
+  {hash:'#/salle',       id:'salle',      l:"Salle d'attente"},
+  {hash:'#/replay',      id:'replay',     l:'Après'}
+];
+
+/* ═════════ ROUTEUR ═════════ */
+function route(){
+  const h=location.hash||'#/';
+  const cible=(h==='#/carte')?'carte':(ETAPES.find(e=>e.hash===h)||ETAPES[0]).id;
+  $$('.vue').forEach(v=>v.classList.remove('on'));
+  const el=$('#v-'+cible); if(el) el.classList.add('on');
+  window.scrollTo(0,0);
+  majEtapes(cible);
+  document.title=(cible==='carte'?'Carte du parcours':(ETAPES.find(e=>e.id===cible)||{}).l||'')+' — '+MARQUE;
+}
+function go(h){ if(location.hash===h) route(); else location.hash=h; }
+window.addEventListener('hashchange',route);
+
+function majEtapes(cible){
+  const i=ETAPES.findIndex(e=>e.id===cible);
+  $('#etapes').innerHTML=ETAPES.map((e,k)=>{
+    const c = i<0 ? '' : (k<i?'fait':(k===i?'ici':''));
+    return '<a class="et '+c+'" href="'+e.hash+'"><span class="et-d">'+(k<i&&i>=0?'✓':(k+1))+'</span>'
+      +'<span class="et-l">'+e.l+'</span></a>'+(k<ETAPES.length-1?'<i class="et-b"></i>':'');
+  }).join('');
+}
+
+/* ═════════ UTM ═════════ */
+function lireUTM(){
+  const p=new URLSearchParams(location.search);
+  const s=p.get('utm_source'), m=p.get('utm_medium');
+  if(s){
+    $('#src').textContent='source · '+s+(m?' / '+m:'');
+    $('#a-pill').textContent='Invitation reçue via '+s;
+  }else{ $('#src').textContent='source · directe'; }
+  return Object.fromEntries(p);
+}
+const UTM=lireUTM();
+
+/* ═════════ HORLOGE ═════════ */
+const pad=n=>String(n).padStart(2,'0');
+function tick(){
+  const reste=DEBUT-Date.now();
+  const enCours=Date.now()>=DEBUT&&Date.now()<=FIN;
+  const j=Math.max(0,Math.floor(reste/86400000));
+  const h=Math.max(0,Math.floor(reste/3600000)%24);
+  const m=Math.max(0,Math.floor(reste/60000)%60);
+  const s=Math.max(0,Math.floor(reste/1000)%60);
+
+  ['#h1','#h2'].forEach(sel=>{
+    const c=$(sel); if(!c) return;
+    c.querySelector('[data-j]').textContent=j;
+    c.querySelector('[data-h]').textContent=pad(h);
+    c.querySelector('[data-m]').textContent=pad(m);
+    c.querySelector('[data-s]').textContent=pad(s);
+  });
+
+  const badge=$('#s-badge'), cd=$('#s-cd'), sub=$('#s-sub'), btn=$('#s-enter'), tt=$('#s-titre');
+  if(enCours){
+    badge.textContent='En direct'; cd.textContent='La session a commencé';
+    sub.textContent='Tu peux entrer maintenant.'; btn.style.display='inline-flex';
+    tt.innerHTML="<em>C'est parti.</em>";
+  }else if(reste<=0){
+    badge.textContent='Terminé'; cd.textContent='Session terminée';
+    sub.textContent='Le replay arrive sous vingt-quatre heures.'; btn.style.display='none';
+    tt.innerHTML="C'est fini pour <em>cette fois</em>.";
+  }else if(reste<=600000){
+    badge.textContent='Ouverture imminente'; cd.textContent=pad(m)+' : '+pad(s);
+    sub.textContent='Les portes sont ouvertes, tu peux entrer.'; btn.style.display='inline-flex';
+    tt.innerHTML='<em>On ouvre.</em>';
+  }else{
+    badge.textContent='En attente';
+    cd.textContent=(j>0?j+' j ':'')+pad(h)+' : '+pad(m)+' : '+pad(s);
+    sub.textContent="Le bouton d'entrée s'active dix minutes avant le début.";
+    btn.style.display='none';
+  }
+}
+
+/* ═════════ AGENDA ═════════ */
+const zulu=d=>d.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+function fichierICS(){
+  const L=CONFIG.live;
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//LEVIER//FR','CALSCALE:GREGORIAN','BEGIN:VEVENT',
+    'UID:'+Date.now()+'@levier','DTSTAMP:'+zulu(new Date()),
+    'DTSTART:'+zulu(DEBUT),'DTEND:'+zulu(FIN),
+    'SUMMARY:'+L.titre,'DESCRIPTION:'+L.desc+'\\n'+L.lien,'LOCATION:'+L.lieu,
+    'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:'+L.titre+' dans 30 minutes','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const url=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));
+  const a=document.createElement('a');
+  a.href=url; a.download='levier-session.ics'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function lienGoogle(){
+  const L=CONFIG.live;
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+    +'&text='+encodeURIComponent(L.titre)
+    +'&dates='+zulu(DEBUT)+'/'+zulu(FIN)
+    +'&details='+encodeURIComponent(L.desc+'\n'+L.lien)
+    +'&location='+encodeURIComponent(L.lieu);
+}
+
+/* ═════════ INSCRIPTION ═════════ */
+const inscrit={prenom:'',mail:'',stade:''};
+function verifForm(){
+  const p=$('#f-prenom').value.trim(), m=$('#f-mail').value.trim();
+  const s=$('#f-stade').value, ok=$('#f-rgpd').checked;
+  $('#f-send').disabled=!(p && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m) && s && ok);
+}
+async function envoyerLead(){
+  if(!CONFIG.lead.endpoint) return true;
+  const r=await fetch(CONFIG.lead.endpoint,{
+    method:'POST',
+    headers:{'Content-Type':'application/json','apikey':CONFIG.lead.apiKey,
+             'Authorization':'Bearer '+CONFIG.lead.apiKey,'Prefer':'return=minimal'},
+    body:JSON.stringify({...inscrit,utm:UTM,live:CONFIG.live.debut,created_at:new Date().toISOString()})
+  });
+  return r.ok;
+}
+
+/* ═════════ PRÉPARATION ═════════ */
+const PREP=[
+  {t:'Bloquer le créneau dans ton agenda',d:"Sans créneau bloqué, une réunion se pose dessus. Première cause d'absence, de très loin."},
+  {t:'Écrire ta question maintenant',d:"Une phrase, la plus précise possible. Les questions préparées passent en priorité."},
+  {t:'Sortir tes trois derniers chiffres',d:"Chiffre d'affaires du mois, nombre de clients, temps travaillé. Approximatif suffit, mais écrit."},
+  {t:'Prévoir un casque et une feuille',d:"Session dense. Haut-parleur et notes sur téléphone font décrocher."}
+];
+
+/* ═════════ CARTE OPÉRATEUR ═════════ */
+const CARTE=[
+  {t:'Arrivée',
+   d:"Le visiteur clique depuis un message privé. Il ne connaît ni le format ni la durée. La page doit répondre à trois questions en dix secondes : c'est quoi, c'est quand, c'est pour qui.",
+   kv:['Objectif <b>clic vers inscription</b>','Perte typique <b>60 %</b>','Levier <b>promesse + date visible</b>'],go:'#/'},
+  {t:'Inscription',
+   d:"Trois champs, pas quatre. Chaque champ supplémentaire coûte des inscrits. Le champ « où tu en es » sert à segmenter les relances, pas à qualifier.",
+   kv:['Objectif <b>e-mail validé</b>','Perte typique <b>25 %</b>','Levier <b>friction minimale</b>'],go:'#/inscription'},
+  {t:'Confirmation',
+   d:"Le moment le plus sous-exploité du parcours. L'inscrit est chaud : c'est là qu'on lui fait bloquer l'agenda et faire le scan. Un inscrit qui a fait le scan vient deux fois plus.",
+   kv:['Objectif <b>ajout agenda</b>','Perte typique <b>—</b>','Levier <b>action immédiate</b>'],go:'#/confirme'},
+  {t:"Salle d'attente",
+   d:"Entre l'inscription et le live, la moitié des inscrits disparaît. La salle ouvre dix minutes avant, avec compte à rebours et consignes courtes pour occuper l'attente.",
+   kv:['Objectif <b>présence en direct</b>','Perte typique <b>50 %</b>','Levier <b>rappel J-1 et H-1</b>'],go:'#/salle'},
+  {t:'Après la session',
+   d:"Le replay ne remplace pas le direct, il rattrape les absents. La vraie suite, c'est de refaire le scan à trente jours : seule mesure honnête du résultat.",
+   kv:['Objectif <b>retour à 30 j</b>','Perte typique <b>—</b>','Levier <b>mesure avant / après</b>'],go:'#/replay'}
+];
+
+/* ═════════ INIT ═════════ */
+document.addEventListener('DOMContentLoaded',()=>{
+  const quand=DEBUT.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})
+    +' · '+DEBUT.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  ['#a-quand','#i-quand'].forEach(s=>$(s).textContent=quand);
+  ['#a-duree','#i-duree'].forEach(s=>$(s).textContent=CONFIG.live.dureeMin+' minutes');
+  $('#c-gcal').href=lienGoogle();
+
+  $('#prep').innerHTML=PREP.map((p,i)=>
+    '<div class="prep-l" data-i="'+i+'" role="checkbox" aria-checked="false" tabindex="0">'
+    +'<div class="prep-b"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6.2 4.6 8.8 10 3.4" stroke="#08170E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'
+    +'<div><div class="prep-t">'+p.t+'</div><div class="prep-d">'+p.d+'</div></div></div>').join('');
+  $$('#prep .prep-l').forEach(r=>{
+    const bascule=()=>{const on=r.classList.toggle('ok');r.setAttribute('aria-checked',on?'true':'false');};
+    r.addEventListener('click',bascule);
+    r.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();bascule();}});
+  });
+
+  $('#map').innerHTML=CARTE.map((n,i)=>
+    '<div class="noeud"><div class="noeud-n">'+String(i+1).padStart(2,'0')+'</div>'
+    +'<div class="noeud-c"><h3>'+n.t+'</h3><p>'+n.d+'</p>'
+    +'<div class="kvs">'+n.kv.map(k=>'<span class="kv">'+k+'</span>').join('')+'</div>'
+    +'<a class="noeud-go" href="'+n.go+'">Voir l\'écran →</a></div></div>').join('');
+
+  $$('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+
+  ['#f-prenom','#f-mail','#f-stade','#f-rgpd'].forEach(s=>{
+    $(s).addEventListener('input',verifForm);
+    $(s).addEventListener('change',verifForm);
+  });
+  $('#f-send').addEventListener('click',async()=>{
+    const btn=$('#f-send'), note=$('#f-note');
+    inscrit.prenom=$('#f-prenom').value.trim();
+    inscrit.mail=$('#f-mail').value.trim();
+    inscrit.stade=$('#f-stade').value;
+    btn.disabled=true; btn.textContent='Envoi…';
+    let ok=true;
+    try{ok=await envoyerLead();}catch(_){ok=false;}
+    if(ok){
+      $('#c-titre').innerHTML=inscrit.prenom+', <em>c\'est confirmé.</em>';
+      go('#/confirme');
+    }else{
+      btn.disabled=false; btn.textContent='Confirmer ma place';
+      note.textContent="L'envoi n'a pas abouti. Réessaie dans un instant."; note.className='note err';
+    }
+  });
+
+  $('#c-ics').addEventListener('click',fichierICS);
+  $('#s-enter').addEventListener('click',()=>window.open(CONFIG.live.lien,'_blank','noopener'));
+
+  tick(); setInterval(tick,1000);
+  route();
+});
+</script>
+</body>
+</html>
